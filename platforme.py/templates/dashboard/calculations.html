@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Calculs & Reports — CollabWork Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="font-['Inter',sans-serif] bg-[#0d1117] text-white min-h-screen">
+
+  <!-- TOP NAV -->
+  <nav class="sticky top-0 z-40 bg-[#0d1117]/95 backdrop-blur-xl border-b border-slate-800/60 px-6 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <a href="{{ url_for('dashboard') }}" class="flex items-center gap-2 text-slate-400 hover:text-white transition-colors text-sm">
+        <i class="fas fa-arrow-left"></i>
+      </a>
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-500/30 flex items-center justify-center">
+          <i class="fas fa-chart-line text-blue-400 text-sm"></i>
+        </div>
+        <span class="text-base font-black">Calculs <span class="text-slate-500">&amp;</span> Reports</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="relative" id="notif-wrapper">
+        <button onclick="toggleNotifications()" class="relative w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center hover:bg-slate-700 transition-colors">
+          <i class="fas fa-bell text-slate-300 text-sm"></i>
+          <span id="notif-badge" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-black flex items-center justify-center {% if unread==0 %}hidden{% endif %}">{{ unread }}</span>
+        </button>
+        {% include 'components/notifications_dropdown.html' %}
+      </div>
+      <a href="{{ url_for('dashboard') }}" class="text-sm text-slate-400 hover:text-white font-semibold transition-colors">Dashboard</a>
+      <a href="{{ url_for('logout') }}" class="text-slate-600 hover:text-red-400 transition-colors text-sm"><i class="fas fa-right-from-bracket"></i></a>
+    </div>
+  </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="max-w-5xl mx-auto mt-4 px-6 space-y-2">
+        {% for cat, msg in messages %}
+          <div class="flash px-4 py-3 rounded-xl text-sm font-medium border
+            {% if cat=='error' %}bg-red-900/60 border-red-700/60 text-red-200
+            {% else %}bg-emerald-900/60 border-emerald-700/60 text-emerald-200{% endif %}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="max-w-6xl mx-auto px-6 py-8 space-y-6">
+    <div class="flex items-center justify-between">
+      <h1 class="text-2xl font-black">Calculs &amp; Reports</h1>
+      <button onclick="document.getElementById('add-report-modal').classList.remove('hidden'); document.getElementById('add-report-modal').classList.add('flex')"
+              class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white
+                     bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400
+                     shadow-lg shadow-blue-900/30 transition-all hover:scale-105 active:scale-95">
+        <i class="fas fa-plus"></i> Nouveau Rapport
+      </button>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-3 gap-4">
+      {% set pcount = reports|selectattr('status','equalto','pending')|list|length %}
+      {% set vcount = reports|selectattr('status','equalto','validated')|list|length %}
+      {% set rcount = reports|selectattr('status','equalto','rejected')|list|length %}
+      {% for label, val, icon, color in [
+        ('En attente', pcount, 'fa-clock', 'orange'),
+        ('Valides',    vcount, 'fa-check-circle', 'emerald'),
+        ('Rejetes',    rcount, 'fa-times-circle', 'red'),
+      ] %}
+      <div class="rounded-2xl p-5 bg-slate-900/50 border border-slate-800/60 flex items-center gap-4">
+        <div class="w-10 h-10 rounded-xl bg-{{ color }}-500/15 text-{{ color }}-400 flex items-center justify-center">
+          <i class="fas {{ icon }}"></i>
+        </div>
+        <div>
+          <p class="text-2xl font-black text-white">{{ val }}</p>
+          <p class="text-xs text-slate-500">{{ label }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Reports table -->
+    <div class="rounded-2xl border border-slate-800/50 overflow-hidden bg-slate-900/30">
+      <div class="px-5 py-3 bg-slate-900/60 border-b border-slate-800/50 flex items-center gap-2">
+        <i class="fas fa-file-alt text-blue-400 text-sm"></i>
+        <p class="text-sm font-bold text-slate-300">Liste des rapports</p>
+      </div>
+      {% if reports %}
+      <div class="divide-y divide-slate-800/40">
+        {% for rep in reports %}
+        <div class="px-5 py-4 hover:bg-slate-800/20 transition-colors flex items-center justify-between gap-4">
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold text-white text-sm truncate">{{ rep['title'] }}</p>
+            <p class="text-xs text-slate-500 mt-0.5">Par {{ rep['first_name'] }} {{ rep['last_name'] }} · {{ rep['created_at'][:16] }}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold
+              {% if rep['status']=='validated' %}bg-emerald-900/50 text-emerald-300 border border-emerald-700/40
+              {% elif rep['status']=='rejected' %}bg-red-900/50 text-red-300 border border-red-700/40
+              {% else %}bg-orange-900/50 text-orange-300 border border-orange-700/40{% endif %}">
+              {% if rep['status']=='validated' %}Valide{% elif rep['status']=='rejected' %}Rejete{% else %}En attente{% endif %}
+            </span>
+            {% if role == 'leader' and rep['status'] == 'pending' %}
+            <form method="POST" action="{{ url_for('validate_report', rid=rep['id']) }}" class="flex gap-2">
+              <button type="submit" name="action" value="validated"
+                      class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors">
+                <i class="fas fa-check mr-1"></i>Valider
+              </button>
+              <button type="submit" name="action" value="rejected"
+                      class="px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-600 text-white text-xs font-bold transition-colors">
+                <i class="fas fa-times mr-1"></i>Rejeter
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="py-12 text-center">
+        <i class="fas fa-file-circle-plus text-slate-700 text-3xl mb-3"></i>
+        <p class="text-slate-500 text-sm">Aucun rapport soumis pour le moment.</p>
+      </div>
+      {% endif %}
+    </div>
+  </main>
+
+  <!-- Add Report Modal -->
+  <div id="add-report-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center px-4">
+    <div class="w-full max-w-md rounded-2xl border border-blue-500/20 overflow-hidden" style="background:#0f1929;">
+      <div class="h-px w-full bg-gradient-to-r from-transparent via-blue-500/50 to-transparent"></div>
+      <div class="p-6">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="font-black text-white">Nouveau Rapport</h3>
+          <button onclick="document.getElementById('add-report-modal').classList.add('hidden'); document.getElementById('add-report-modal').classList.remove('flex')"
+                  class="text-slate-500 hover:text-white text-sm"><i class="fas fa-times"></i></button>
+        </div>
+        <form method="POST" action="{{ url_for('add_report') }}" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1.5">Titre du rapport</label>
+            <input type="text" name="title" required placeholder="ex: Rapport thermique Q2"
+                   class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"/>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-400 mb-1.5">Contenu / Resume</label>
+            <textarea name="content" rows="3" placeholder="Resultats, observations..."
+                      class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all resize-none"></textarea>
+          </div>
+          <button type="submit"
+                  class="w-full py-3 rounded-xl font-black text-sm text-white bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 shadow-lg transition-all hover:scale-[1.02]">
+            <i class="fas fa-paper-plane mr-2"></i>Soumettre le rapport
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleNotifications(){
+      const p=document.getElementById('notif-panel');
+      if(!p)return;
+      const isH=p.classList.contains('hidden');
+      if(isH){p.classList.remove('hidden');loadNotifications();}else{p.classList.add('hidden');}
+    }
+    function loadNotifications(){
+      fetch('/api/notifications').then(r=>r.json()).then(data=>{
+        const list=document.getElementById('notif-list');
+        if(!list)return;
+        if(!data.notifications.length){list.innerHTML='<p class="text-center text-xs text-slate-600 py-6">Aucune notification</p>';return;}
+        list.innerHTML=data.notifications.map(n=>`<div class="px-4 py-3 text-xs text-slate-400 border-b border-slate-800/40">${n.message}<br><span class="text-slate-600">${n.created_at.substring(0,16)}</span></div>`).join('');
+      });
+    }
+    document.addEventListener('click',e=>{
+      const w=document.getElementById('notif-wrapper'),p=document.getElementById('notif-panel');
+      if(p&&!p.classList.contains('hidden')&&w&&!w.contains(e.target))p.classList.add('hidden');
+    });
+    document.querySelectorAll('.flash').forEach(m=>{
+      setTimeout(()=>{m.style.transition='opacity .5s';m.style.opacity='0';setTimeout(()=>m.remove(),500);},4000);
+    });
+  </script>
+</body>
+</html>

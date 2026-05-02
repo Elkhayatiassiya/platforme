@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Communication & Notes — CollabWork Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+</head>
+<body class="font-['Inter',sans-serif] bg-[#0d1117] text-white min-h-screen">
+
+  <nav class="sticky top-0 z-40 bg-[#0d1117]/95 backdrop-blur-xl border-b border-slate-800/60 px-6 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <a href="{{ url_for('dashboard') }}" class="text-slate-400 hover:text-white transition-colors text-sm"><i class="fas fa-arrow-left"></i></a>
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+          <i class="fas fa-comments text-emerald-400 text-sm"></i>
+        </div>
+        <span class="text-base font-black">Communication <span class="text-slate-500">&amp;</span> Notes</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="relative" id="notif-wrapper">
+        <button onclick="toggleNotifications()" class="relative w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center hover:bg-slate-700 transition-colors">
+          <i class="fas fa-bell text-slate-300 text-sm"></i>
+          <span id="notif-badge" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-black flex items-center justify-center {% if unread==0 %}hidden{% endif %}">{{ unread }}</span>
+        </button>
+        {% include 'components/notifications_dropdown.html' %}
+      </div>
+      <a href="{{ url_for('dashboard') }}" class="text-sm text-slate-400 hover:text-white font-semibold transition-colors">Dashboard</a>
+      <a href="{{ url_for('logout') }}" class="text-slate-600 hover:text-red-400 transition-colors text-sm"><i class="fas fa-right-from-bracket"></i></a>
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto px-6 py-8">
+    <h1 class="text-2xl font-black mb-8">Communication &amp; Notes</h1>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Chat Groupe -->
+      <div class="lg:col-span-2 rounded-2xl border border-slate-800/50 bg-slate-900/30 flex flex-col" style="min-height:480px;">
+        <div class="px-5 py-4 border-b border-slate-800/50 flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+          <p class="font-bold text-white text-sm">Chat de l'equipe</p>
+        </div>
+
+        <div id="chat-msgs" class="flex-1 p-5 space-y-3 overflow-y-auto">
+          <!-- Demo messages -->
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-violet-500 flex items-center justify-center text-xs font-black flex-shrink-0">L</div>
+            <div class="bg-slate-800 rounded-2xl rounded-tl-none px-4 py-2.5 max-w-xs">
+              <p class="text-xs font-bold text-violet-400 mb-1">Leader</p>
+              <p class="text-sm text-slate-200">Bonjour a tous ! Bienvenue dans l'espace de communication.</p>
+              <p class="text-xs text-slate-600 mt-1">10:00</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3 justify-end">
+            <div class="bg-gradient-to-br from-violet-600 to-violet-700 rounded-2xl rounded-tr-none px-4 py-2.5 max-w-xs">
+              <p class="text-sm text-white">Merci ! Content de faire partie de l'equipe.</p>
+              <p class="text-xs text-violet-300 mt-1">10:05</p>
+            </div>
+            <div class="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center text-xs font-black flex-shrink-0">
+              {{ session.name[0].upper() if session.name else 'M' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="px-5 py-4 border-t border-slate-800/50">
+          <div class="flex items-center gap-3">
+            <input type="text" id="chat-input" placeholder="Votre message..."
+                   class="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-500/40 transition-all"/>
+            <button onclick="sendMsg()"
+                    class="w-10 h-10 rounded-xl bg-violet-600 hover:bg-violet-500 flex items-center justify-center transition-colors">
+              <i class="fas fa-paper-plane text-white text-sm"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes partagées + Réclamations -->
+      <div class="space-y-5">
+        <!-- Notes -->
+        <div class="rounded-2xl border border-slate-800/50 bg-slate-900/30 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800/50 flex items-center gap-2">
+            <i class="fas fa-sticky-note text-yellow-400 text-sm"></i>
+            <p class="font-bold text-white text-sm">Notes partagees</p>
+          </div>
+          <div class="p-4 space-y-2.5">
+            {% for note, color in [('Penser a mettre a jour le schema thermique avant vendredi','yellow'),('Reunion equipe chaque lundi 9h','blue'),('Fichier CFD v3 disponible sur Drive','emerald')] %}
+            <div class="p-3 rounded-xl bg-{{ color }}-900/20 border border-{{ color }}-800/30 text-xs text-slate-300">
+              <i class="fas fa-thumbtack text-{{ color }}-400 mr-1.5"></i>{{ note }}
+            </div>
+            {% endfor %}
+            <textarea id="new-note" rows="2" placeholder="Ajouter une note..."
+                      class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-xs placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-yellow-500/30 resize-none transition-all"></textarea>
+            <button onclick="addNote()"
+                    class="w-full py-2 rounded-xl bg-yellow-600/20 border border-yellow-700/40 text-yellow-300 text-xs font-bold hover:bg-yellow-600/30 transition-colors">
+              <i class="fas fa-plus mr-1"></i>Ajouter la note
+            </button>
+          </div>
+        </div>
+
+        <!-- Réclamations -->
+        <div class="rounded-2xl border border-slate-800/50 bg-slate-900/30 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-800/50 flex items-center gap-2">
+            <i class="fas fa-flag text-red-400 text-sm"></i>
+            <p class="font-bold text-white text-sm">Reclamations</p>
+          </div>
+          <div class="p-4 space-y-2">
+            <div class="p-3 rounded-xl bg-red-900/15 border border-red-800/30 text-xs">
+              <p class="text-red-300 font-bold">Acces fichiers CFD</p>
+              <p class="text-slate-500 mt-0.5">Permissions insuffisantes sur le repertoire shared.</p>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-orange-900/40 text-orange-300 text-xs font-bold border border-orange-700/30">Ouvert</span>
+            </div>
+            <button onclick="document.getElementById('new-claim').classList.toggle('hidden')"
+                    class="w-full py-2 rounded-xl bg-red-700/15 border border-red-800/30 text-red-300 text-xs font-bold hover:bg-red-700/25 transition-colors">
+              <i class="fas fa-plus mr-1"></i>Nouvelle reclamation
+            </button>
+            <div id="new-claim" class="hidden space-y-2">
+              <input type="text" placeholder="Titre de la reclamation"
+                     class="w-full px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-xs placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-red-500/30 transition-all"/>
+              <button class="w-full py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-500 transition-colors">
+                Soumettre
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function toggleNotifications(){
+      const p=document.getElementById('notif-panel');
+      if(!p)return;
+      if(p.classList.contains('hidden')){p.classList.remove('hidden');loadNotifications();}else{p.classList.add('hidden');}
+    }
+    function loadNotifications(){
+      fetch('/api/notifications').then(r=>r.json()).then(data=>{
+        const list=document.getElementById('notif-list');
+        if(!list)return;
+        if(!data.notifications.length){list.innerHTML='<p class="text-center text-xs text-slate-600 py-6">Aucune notification</p>';return;}
+        list.innerHTML=data.notifications.map(n=>`<div class="px-4 py-3 text-xs text-slate-400 border-b border-slate-800/40">${n.message}</div>`).join('');
+      });
+    }
+    document.addEventListener('click',e=>{
+      const w=document.getElementById('notif-wrapper'),p=document.getElementById('notif-panel');
+      if(p&&!p.classList.contains('hidden')&&w&&!w.contains(e.target))p.classList.add('hidden');
+    });
+
+    function sendMsg(){
+      const inp=document.getElementById('chat-input');
+      const txt=inp.value.trim();
+      if(!txt)return;
+      const msgs=document.getElementById('chat-msgs');
+      const name="{{ session.name[0].upper() if session.name else 'M' }}";
+      const now=new Date().toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'});
+      msgs.insertAdjacentHTML('beforeend',`
+        <div class="flex items-start gap-3 justify-end">
+          <div class="bg-gradient-to-br from-violet-600 to-violet-700 rounded-2xl rounded-tr-none px-4 py-2.5 max-w-xs">
+            <p class="text-sm text-white">${txt}</p>
+            <p class="text-xs text-violet-300 mt-1">${now}</p>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center text-xs font-black flex-shrink-0">${name}</div>
+        </div>`);
+      inp.value='';
+      msgs.scrollTop=msgs.scrollHeight;
+    }
+
+    document.getElementById('chat-input')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') sendMsg();
+    });
+
+    function addNote(){
+      const ta=document.getElementById('new-note');
+      const txt=ta.value.trim();
+      if(!txt)return;
+      alert('Note ajoutee : '+txt);
+      ta.value='';
+    }
+  </script>
+</body>
+</html>

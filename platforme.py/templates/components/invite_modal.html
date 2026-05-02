@@ -1,0 +1,110 @@
+<div id="invite-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center px-4">
+  <div id="invite-box"
+       class="w-full max-w-md rounded-3xl border border-violet-500/25 overflow-hidden
+              scale-95 opacity-0 transition-all duration-250"
+       style="background:linear-gradient(145deg,rgba(109,40,217,.1),#0b1120);">
+
+    <div class="h-px w-full bg-gradient-to-r from-transparent via-violet-500/60 to-transparent"></div>
+
+    <div class="p-7">
+      <!-- Header -->
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center">
+            <i class="fas fa-paper-plane text-violet-400"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-black text-white">Inviter un membre</h3>
+            <p class="text-xs text-slate-500">Email + code COLLAB-XXXXX (valide 72h)</p>
+          </div>
+        </div>
+        <button onclick="closeInviteModal()"
+                class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-all flex items-center justify-center">
+          <i class="fas fa-times text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Flash result (shown after send) -->
+      <div id="invite-result" class="hidden mb-4 p-3 rounded-xl bg-emerald-900/40 border border-emerald-700/40 text-xs text-emerald-300 font-medium"></div>
+
+      <!-- Form -->
+      <form method="POST" action="{{ url_for('invite') }}" id="invite-form" class="space-y-4">
+
+        <!-- Email -->
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">
+            Email du membre <span class="text-red-400">*</span>
+          </label>
+          <div class="relative">
+            <i class="fas fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+            <input type="email" name="invited_email" id="invited-email-input" required
+                   placeholder="colleague@entreprise.com"
+                   class="w-full pl-9 pr-4 py-3 rounded-xl bg-slate-900/70 border border-slate-700
+                          text-white text-sm placeholder-slate-600
+                          focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/60 transition-all"/>
+          </div>
+        </div>
+
+        <!-- Role -->
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">Role</label>
+          <div class="relative">
+            <i class="fas fa-user-shield absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs z-10 pointer-events-none"></i>
+            <select name="invited_role"
+                    class="w-full pl-9 pr-8 py-3 rounded-xl bg-slate-900/70 border border-slate-700 text-white text-sm
+                           focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/60 transition-all appearance-none">
+              <option value="engineer">Ingenieur (acces complet)</option>
+              <option value="viewer">Observateur (lecture seule)</option>
+            </select>
+            <i class="fas fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs pointer-events-none"></i>
+          </div>
+        </div>
+
+        <!-- Message personnalisé -->
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">
+            Message personnalise <span class="text-slate-600">(optionnel)</span>
+          </label>
+          <textarea name="custom_message" rows="2"
+                    placeholder="ex: Bienvenue dans notre equipe ! Nous avons besoin de votre expertise en thermique."
+                    class="w-full px-4 py-3 rounded-xl bg-slate-900/70 border border-slate-700 text-white text-sm
+                           placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/60
+                           transition-all resize-none"></textarea>
+        </div>
+
+        <!-- Info box -->
+        <div class="rounded-xl bg-slate-900/50 border border-slate-800/60 p-3.5 space-y-2">
+          <p class="text-xs font-bold text-slate-400 mb-0.5">Ce qui se passe :</p>
+          {% for n, text in [
+            ('1', 'Un code unique COLLAB-XXXXX est genere'),
+            ('2', 'Un email est envoye avec le lien d\'inscription'),
+            ('3', 'Le membre rejoint l\'equipe en 3 etapes'),
+          ] %}
+          <div class="flex items-center gap-2.5 text-xs text-slate-500">
+            <span class="w-5 h-5 rounded-full bg-violet-500/20 text-violet-400 flex items-center justify-center text-xs font-black flex-shrink-0">{{ n }}</span>
+            {{ text }}
+          </div>
+          {% endfor %}
+        </div>
+
+        <button type="submit" id="invite-submit"
+                class="w-full py-3.5 rounded-xl font-black text-sm text-white
+                       bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400
+                       shadow-lg shadow-violet-900/50 transition-all hover:scale-[1.02] active:scale-95">
+          <span id="invite-submit-txt">
+            <i class="fas fa-paper-plane mr-2"></i>Envoyer l'invitation
+          </span>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.getElementById('invite-form')?.addEventListener('submit', () => {
+    const btn  = document.getElementById('invite-submit');
+    const txt  = document.getElementById('invite-submit-txt');
+    btn.disabled = true;
+    txt.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i>Envoi en cours...';
+  });
+</script>

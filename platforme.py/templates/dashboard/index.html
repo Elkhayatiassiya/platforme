@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Dashboard — CollabWork Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="font-['Inter',sans-serif] bg-[#0d1117] text-white min-h-screen">
+
+  <!-- TOP NAV -->
+  <nav class="sticky top-0 z-40 bg-[#0d1117]/95 backdrop-blur-xl border-b border-slate-800/60 px-6 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center">
+        <i class="fas fa-bolt text-white text-xs"></i>
+      </div>
+      <span class="text-lg font-black">Collab<span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-cyan-400">Work</span> <span class="text-xs text-violet-400 align-super">PRO</span></span>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <!-- Notification Bell -->
+      <div class="relative" id="notif-wrapper">
+        <button id="notif-btn" onclick="toggleNotifications()"
+                class="relative w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center hover:bg-slate-700 transition-colors">
+          <i class="fas fa-bell text-slate-300 text-sm"></i>
+          <span id="notif-badge"
+                class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-black flex items-center justify-center
+                       {% if unread == 0 %}hidden{% endif %}">
+            {{ unread if unread < 10 else '9+' }}
+          </span>
+        </button>
+        <!-- Notifications Dropdown -->
+        {% include 'components/notifications_dropdown.html' %}
+      </div>
+
+      <!-- Invite Button (leader only) -->
+      {% if role == 'leader' %}
+      <button onclick="openInviteModal()"
+              class="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold text-white
+                     bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400
+                     shadow-lg shadow-violet-900/30 transition-all hover:scale-105 active:scale-95">
+        <i class="fas fa-user-plus text-xs"></i> Inviter
+      </button>
+      {% endif %}
+
+      <!-- User avatar -->
+      <div class="flex items-center gap-2 pl-3 border-l border-slate-700">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 flex items-center justify-center text-sm font-black">
+          {{ session.name[0].upper() if session.name else '?' }}
+        </div>
+        <div class="hidden sm:block">
+          <p class="text-sm font-semibold text-white leading-none">{{ session.name }}</p>
+          <p class="text-xs text-slate-500">
+            {% if session.role=='leader' %}Leader{% else %}Ingenieur{% endif %}
+          </p>
+        </div>
+        <a href="{{ url_for('logout') }}" class="ml-2 text-slate-600 hover:text-red-400 transition-colors text-sm">
+          <i class="fas fa-right-from-bracket"></i>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="max-w-5xl mx-auto mt-4 px-6 space-y-2">
+        {% for cat, msg in messages %}
+          <div class="flash px-4 py-3 rounded-xl text-sm font-medium border
+            {% if cat=='error' %}bg-red-900/60 border-red-700/60 text-red-200
+            {% elif cat=='success' %}bg-emerald-900/60 border-emerald-700/60 text-emerald-200
+            {% else %}bg-blue-900/60 border-blue-700/60 text-blue-200{% endif %}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="max-w-6xl mx-auto px-6 py-8 space-y-8">
+
+    <!-- Welcome -->
+    <div>
+      <h1 class="text-2xl font-black text-white">Bonjour, {{ session.name.split()[0] if session.name else 'vous' }} 👋</h1>
+      <p class="text-slate-500 text-sm mt-1">Tableau de bord — CollabWork Pro</p>
+    </div>
+
+    <!-- 3 MODULE CARDS -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+      <!-- Work Space -->
+      <a href="{{ url_for('workspace') }}"
+         class="module-card group relative rounded-2xl p-6 border border-slate-800/60 bg-slate-900/50
+                hover:border-violet-500/40 hover:bg-slate-900/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-violet-900/20 block">
+        <div class="w-14 h-14 rounded-2xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-300">
+          <i class="fas fa-users-gear text-violet-400 text-2xl"></i>
+        </div>
+        <h2 class="text-lg font-black text-white mb-2">Work Space</h2>
+        <p class="text-sm text-slate-400 leading-relaxed mb-5">Gerez votre equipe, assignez des taches et suivez la collaboration.</p>
+        <div class="flex items-center gap-2 text-violet-400 text-sm font-bold">
+          Acceder <i class="fas fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+        </div>
+        <div class="absolute top-4 right-4 w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+      </a>
+
+      <!-- Calculs & Reports -->
+      <a href="{{ url_for('calculations') }}"
+         class="module-card group relative rounded-2xl p-6 border border-slate-800/60 bg-slate-900/50
+                hover:border-blue-500/40 hover:bg-slate-900/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-900/20 block">
+        <div class="w-14 h-14 rounded-2xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-300">
+          <i class="fas fa-chart-line text-blue-400 text-2xl"></i>
+        </div>
+        <h2 class="text-lg font-black text-white mb-2">Calculs &amp; Reports</h2>
+        <p class="text-sm text-slate-400 leading-relaxed mb-5">Soumettez des rapports, validez les calculs et suivez les resultats.</p>
+        <div class="flex items-center gap-2 text-blue-400 text-sm font-bold">
+          Acceder <i class="fas fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+        </div>
+        {% if pending_r > 0 %}
+        <div class="absolute top-4 right-4 flex items-center gap-1 bg-orange-500/20 text-orange-300 text-xs font-bold px-2 py-0.5 rounded-full border border-orange-500/30">
+          {{ pending_r }} en attente
+        </div>
+        {% endif %}
+      </a>
+
+      <!-- Communication & Notes -->
+      <a href="{{ url_for('communication') }}"
+         class="module-card group relative rounded-2xl p-6 border border-slate-800/60 bg-slate-900/50
+                hover:border-emerald-500/40 hover:bg-slate-900/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-900/20 block">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-300">
+          <i class="fas fa-comments text-emerald-400 text-2xl"></i>
+        </div>
+        <h2 class="text-lg font-black text-white mb-2">Communication &amp; Notes</h2>
+        <p class="text-sm text-slate-400 leading-relaxed mb-5">Echangez des messages, partagez des notes et gerez les reclamations.</p>
+        <div class="flex items-center gap-2 text-emerald-400 text-sm font-bold">
+          Acceder <i class="fas fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+        </div>
+      </a>
+
+    </div>
+
+    <!-- GLOBAL DASHBOARD -->
+    <div class="rounded-2xl border border-slate-800/60 bg-slate-900/30 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800/60 flex items-center gap-2">
+        <i class="fas fa-gauge-high text-violet-400"></i>
+        <h2 class="font-bold text-white">Global Dashboard</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-slate-800/60">
+
+        <!-- PROGRESSION -->
+        <div class="p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-violet-500/15 flex items-center justify-center">
+              <i class="fas fa-chart-pie text-violet-400 text-sm"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-300">Progression</p>
+          </div>
+          <div class="text-center mb-4">
+            <span class="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-cyan-400">{{ progress }}%</span>
+          </div>
+          <div class="w-full bg-slate-800 rounded-full h-2.5 mb-3 overflow-hidden">
+            <div class="h-full rounded-full bg-gradient-to-r from-violet-600 to-cyan-500 transition-all duration-1000"
+                 id="prog-bar" style="width:0%;" data-width="{{ progress }}%"></div>
+          </div>
+          <div class="flex justify-between text-xs text-slate-500">
+            <span>{{ done }} terminees</span>
+            <span>{{ total }} total</span>
+          </div>
+          <div class="mt-3 space-y-1">
+            {% for status, color, label in [('done','emerald','Terminees'),('in_progress','orange','En cours'),('pending','slate','En attente')] %}
+            {% set cnt = tasks|selectattr('status','equalto',status)|list|length %}
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-{{ color }}-400"></span>
+                <span class="text-slate-400">{{ label }}</span>
+              </div>
+              <span class="font-semibold text-slate-300">{{ cnt }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- VALIDATION -->
+        <div class="p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center">
+              <i class="fas fa-clipboard-check text-blue-400 text-sm"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-300">Validation Rapports</p>
+          </div>
+          <div class="space-y-3 mt-2">
+            {% for label, val, color, icon in [
+              ('En attente',  pending_r, 'orange', 'fa-clock'),
+              ('Valides',     validated, 'emerald', 'fa-check-circle'),
+              ('Rejetes',     rejected,  'red',     'fa-times-circle'),
+            ] %}
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-900/60 border border-slate-800/50">
+              <div class="w-9 h-9 rounded-lg bg-{{ color }}-500/15 flex items-center justify-center flex-shrink-0">
+                <i class="fas {{ icon }} text-{{ color }}-400 text-sm"></i>
+              </div>
+              <div class="flex-1">
+                <p class="text-xs text-slate-500">{{ label }}</p>
+                <p class="text-xl font-black text-white">{{ val }}</p>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% if role == 'leader' %}
+          <a href="{{ url_for('calculations') }}" class="block mt-4 text-center text-xs text-blue-400 hover:text-blue-300 font-semibold transition-colors">
+            Valider les rapports <i class="fas fa-arrow-right ml-1"></i>
+          </a>
+          {% endif %}
+        </div>
+
+        <!-- GANTT -->
+        <div class="p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center">
+              <i class="fas fa-calendar-days text-emerald-400 text-sm"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-300">Diagramme Gantt</p>
+          </div>
+          <div class="space-y-2">
+            {% for task in tasks[:6] %}
+            {% set s_color = 'emerald' if task['status']=='done' else 'orange' if task['status']=='in_progress' else 'slate' %}
+            {% set s_pct   = '100' if task['status']=='done' else '55' if task['status']=='in_progress' else '10' %}
+            <div class="group">
+              <div class="flex items-center justify-between mb-0.5">
+                <p class="text-xs text-slate-400 truncate max-w-[140px]">{{ task['title'] }}</p>
+                <span class="text-xs text-{{ s_color }}-400 font-semibold ml-2 flex-shrink-0">
+                  {% if task['status']=='done' %}Termine{% elif task['status']=='in_progress' %}En cours{% else %}Attente{% endif %}
+                </span>
+              </div>
+              <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                <div class="h-full rounded-full bg-{{ s_color }}-500 transition-all duration-700"
+                     style="width:{{ s_pct }}%;"></div>
+              </div>
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-600 text-center py-4">Aucune tache disponible.</p>
+            {% endfor %}
+          </div>
+          <a href="{{ url_for('workspace') }}" class="block mt-4 text-center text-xs text-emerald-400 hover:text-emerald-300 font-semibold transition-colors">
+            Voir tout dans Work Space <i class="fas fa-arrow-right ml-1"></i>
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- INVITE MODAL -->
+  {% if role == 'leader' %}
+  {% include 'components/invite_modal.html' %}
+  {% endif %}
+
+  <script>
+    // Progress bar animation
+    window.addEventListener('DOMContentLoaded', () => {
+      const bar = document.getElementById('prog-bar');
+      if (bar) setTimeout(() => { bar.style.width = bar.dataset.width; }, 300);
+    });
+
+    // Modal
+    function openInviteModal() {
+      const m = document.getElementById('invite-modal');
+      if (!m) return;
+      m.classList.remove('hidden'); m.classList.add('flex');
+      setTimeout(() => document.getElementById('invite-box').classList.remove('scale-95','opacity-0'), 10);
+    }
+    function closeInviteModal() {
+      document.getElementById('invite-box').classList.add('scale-95','opacity-0');
+      setTimeout(() => {
+        const m = document.getElementById('invite-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      }, 250);
+    }
+    document.getElementById('invite-modal')?.addEventListener('click', function(e) {
+      if (e.target === this) closeInviteModal();
+    });
+
+    // Notifications
+    function toggleNotifications() {
+      const panel = document.getElementById('notif-panel');
+      if (!panel) return;
+      const isHidden = panel.classList.contains('hidden');
+      if (isHidden) {
+        panel.classList.remove('hidden');
+        // Mark as read after viewing
+        setTimeout(() => {
+          fetch('/api/notifications/read', {method:'POST'})
+            .then(() => {
+              document.getElementById('notif-badge')?.classList.add('hidden');
+            });
+        }, 1500);
+        loadNotifications();
+      } else {
+        panel.classList.add('hidden');
+      }
+    }
+
+    function loadNotifications() {
+      fetch('/api/notifications')
+        .then(r => r.json())
+        .then(data => {
+          const list = document.getElementById('notif-list');
+          if (!list) return;
+          if (data.notifications.length === 0) {
+            list.innerHTML = '<p class="text-center text-xs text-slate-600 py-6">Aucune notification</p>';
+            return;
+          }
+          const icons = {report:'fa-file-chart-column', member:'fa-user-plus', task:'fa-list-check', info:'fa-info-circle'};
+          const colors = {report:'blue', member:'violet', task:'orange', info:'slate'};
+          list.innerHTML = data.notifications.map(n => `
+            <div class="flex items-start gap-3 px-4 py-3 hover:bg-slate-800/40 transition-colors ${n.is_read?'opacity-50':''}">
+              <div class="w-7 h-7 rounded-lg bg-${colors[n.type]||'slate'}-500/15 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <i class="fas ${icons[n.type]||'fa-bell'} text-${colors[n.type]||'slate'}-400 text-xs"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-xs text-slate-300 leading-snug">${n.message}</p>
+                <p class="text-xs text-slate-600 mt-0.5">${n.created_at.substring(0,16)}</p>
+              </div>
+              ${!n.is_read?'<span class="w-1.5 h-1.5 rounded-full bg-violet-400 flex-shrink-0 mt-1.5"></span>':''}
+            </div>
+          `).join('');
+        });
+    }
+
+    // Close notif panel on outside click
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('notif-wrapper');
+      const panel   = document.getElementById('notif-panel');
+      if (panel && !panel.classList.contains('hidden') && wrapper && !wrapper.contains(e.target)) {
+        panel.classList.add('hidden');
+      }
+    });
+
+    // Poll notifications every 15s
+    setInterval(() => {
+      fetch('/api/notifications')
+        .then(r => r.json())
+        .then(data => {
+          const badge = document.getElementById('notif-badge');
+          if (!badge) return;
+          if (data.unread > 0) {
+            badge.textContent = data.unread < 10 ? data.unread : '9+';
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        });
+    }, 15000);
+
+    // Flash dismiss
+    document.querySelectorAll('.flash').forEach(m => {
+      setTimeout(() => { m.style.transition='opacity .5s'; m.style.opacity='0'; setTimeout(()=>m.remove(),500); }, 4000);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Work Space — CollabWork Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="font-['Inter',sans-serif] bg-[#030712] text-white min-h-screen">
+
+
+  <!-- ══ MAIN ══ -->
+  <div class="flex flex-col min-h-screen">
+
+    <!-- Top bar -->
+    <header class="sticky top-0 z-20 bg-[#030712]/80 backdrop-blur-xl border-b border-slate-800/60 px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <a href="{{ url_for('dashboard') }}" class="text-slate-400 hover:text-white transition-colors text-sm" title="Retour au Dashboard">
+          <i class="fas fa-arrow-left"></i>
+        </a>
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-violet-500/15 border border-violet-500/30 flex items-center justify-center">
+            <i class="fas fa-users-gear text-violet-400 text-sm"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-bold text-white">Work Space</h1>
+            <p class="text-xs text-slate-500">Gérez votre équipe et vos invitations</p>
+          </div>
+        </div>
+      </div>
+      {% if user.role == 'leader' %}
+      <button onclick="document.getElementById('invite-panel').scrollIntoView({behavior:'smooth'})"
+              class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white
+                     bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400
+                     shadow-lg shadow-violet-900/40 transition-all hover:scale-105 active:scale-95">
+        <i class="fas fa-user-plus text-xs"></i> Inviter un membre
+      </button>
+      {% endif %}
+    </header>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="px-8 pt-5 space-y-2">
+          {% for category, message in messages %}
+            <div class="flash-msg px-4 py-3 rounded-xl text-sm font-medium border
+              {% if category == 'error' %}bg-red-900/60 border-red-700 text-red-200
+              {% elif category == 'success' %}bg-emerald-900/60 border-emerald-700 text-emerald-200
+              {% else %}bg-blue-900/60 border-blue-700 text-blue-200{% endif %}">
+              {% if category == 'success' and 'Code' in message %}
+                {{ message }}
+                {% set parts = message.split('Code : ') %}
+                {% if parts|length > 1 %}
+                  {% set code = parts[1] %}
+                  — <a href="/join/{{ code }}" target="_blank" class="underline font-bold hover:text-emerald-300 transition-colors">
+                    Lien d'onboarding ↗
+                  </a>
+                {% endif %}
+              {% else %}
+                {{ message }}
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <main class="flex-1 px-6 py-8 space-y-8 max-w-7xl mx-auto w-full">
+
+      <!-- ══ MEMBER LIST ══ -->
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-bold">
+            <i class="fas fa-users text-violet-400 mr-2"></i>Membres de l'équipe
+            <span class="ml-2 text-sm font-normal text-slate-500">({{ team_members|length + 1 }} au total)</span>
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+
+          <!-- Leader card (always first) -->
+          <div class="member-card rounded-2xl p-5 border border-slate-800/60 bg-slate-900/40 hover:border-violet-500/30 hover:bg-slate-900/60 transition-all duration-300 hover:-translate-y-1">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-yellow-500 to-orange-500 flex items-center justify-center text-lg font-black flex-shrink-0 shadow-lg shadow-orange-900/30">
+                {{ user.avatar }}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-0.5">
+                  <p class="text-sm font-bold text-white truncate">{{ user.username }}</p>
+                  <span class="flex-shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-500/15 text-yellow-400 border border-yellow-500/20">
+                    <i class="fas fa-crown text-xs"></i> Leader
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 truncate">{{ user.email }}</p>
+                {% if user.department %}
+                  <p class="text-xs text-slate-400 mt-1"><i class="fas fa-building mr-1 text-slate-600"></i>{{ user.department }}</p>
+                {% endif %}
+              </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-slate-800/60 flex items-center gap-2">
+              <span class="flex items-center gap-1.5 text-xs text-emerald-400">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> En ligne
+              </span>
+              <span class="ml-auto text-xs text-slate-600">Membre depuis {{ user.created_at }}</span>
+            </div>
+          </div>
+
+          <!-- Team members -->
+          {% for m in team_members %}
+          <div class="member-card rounded-2xl p-5 border border-slate-800/60 bg-slate-900/40 hover:border-blue-500/30 hover:bg-slate-900/60 transition-all duration-300 hover:-translate-y-1"
+               style="animation: fadeInUp 0.4s ease-out {{ loop.index * 0.1 }}s both; opacity:0;"
+               data-anim="fadeInUp">
+            <div class="flex items-start gap-4">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-blue-500 flex items-center justify-center text-lg font-black flex-shrink-0 shadow-lg shadow-violet-900/30">
+                {{ m.avatar }}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-0.5">
+                  <p class="text-sm font-bold text-white truncate">{{ m.username }}</p>
+                  <span class="flex-shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/20">
+                    <i class="fas fa-user text-xs"></i> Membre
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 truncate">{{ m.email }}</p>
+                {% if m.department %}
+                  <p class="text-xs text-slate-400 mt-1"><i class="fas fa-building mr-1 text-slate-600"></i>{{ m.department }}</p>
+                {% endif %}
+                {% if m.mission %}
+                  <p class="text-xs text-slate-400 mt-0.5"><i class="fas fa-bullseye mr-1 text-slate-600"></i>{{ m.mission }}</p>
+                {% endif %}
+              </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-slate-800/60 flex items-center gap-2">
+              <span class="flex items-center gap-1.5 text-xs text-slate-500">
+                <span class="w-1.5 h-1.5 rounded-full bg-slate-600"></span> Hors ligne
+              </span>
+              <span class="ml-auto text-xs text-slate-600">Rejoint le {{ m.created_at }}</span>
+            </div>
+          </div>
+          {% endfor %}
+
+          <!-- Empty slot if no members yet -->
+          {% if team_members|length == 0 and user.role == 'leader' %}
+          <div class="rounded-2xl p-5 border border-dashed border-slate-700/60 bg-slate-900/20 flex flex-col items-center justify-center text-center gap-3 min-h-[140px] cursor-pointer hover:border-violet-500/40 hover:bg-slate-900/40 transition-all duration-300"
+               onclick="document.getElementById('invite-panel').scrollIntoView({behavior:'smooth'})">
+            <div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-slate-600">
+              <i class="fas fa-user-plus"></i>
+            </div>
+            <p class="text-sm text-slate-600 font-medium">Invitez votre premier membre</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- ══ PENDING INVITATIONS ══ -->
+      {% if pending_invites and user.role == 'leader' %}
+      <div>
+        <h2 class="text-lg font-bold mb-4">
+          <i class="fas fa-clock text-orange-400 mr-2"></i>Invitations en attente
+          <span class="ml-2 text-sm font-normal text-slate-500">({{ pending_invites|length }})</span>
+        </h2>
+        <div class="rounded-2xl border border-slate-800/60 overflow-hidden bg-slate-900/30">
+          <div class="grid grid-cols-12 gap-4 px-6 py-3 bg-slate-900/60 border-b border-slate-800/60 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span class="col-span-4">Email invité</span>
+            <span class="col-span-3">Code</span>
+            <span class="col-span-3">Expire le</span>
+            <span class="col-span-2">Lien</span>
+          </div>
+          {% for inv in pending_invites %}
+          <div class="grid grid-cols-12 gap-4 px-6 py-4 border-b border-slate-800/40 last:border-0 items-center hover:bg-slate-800/20 transition-colors">
+            <div class="col-span-4 text-sm text-slate-300 truncate">{{ inv.invited_email }}</div>
+            <div class="col-span-3">
+              <span class="font-mono text-xs bg-violet-900/40 text-violet-300 border border-violet-700/40 px-2 py-1 rounded-lg">{{ inv.code }}</span>
+            </div>
+            <div class="col-span-3 text-xs text-slate-500">{{ inv.expires_str }}</div>
+            <div class="col-span-2">
+              <a href="/join/{{ inv.code }}" target="_blank"
+                 class="inline-flex items-center gap-1 text-xs text-violet-400 hover:text-violet-300 font-semibold transition-colors">
+                Copier <i class="fas fa-arrow-up-right-from-square text-xs"></i>
+              </a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- ══ INVITE PANEL ══ -->
+      {% if user.role == 'leader' %}
+      <div id="invite-panel" class="rounded-3xl border border-violet-500/20 overflow-hidden"
+           style="background: linear-gradient(135deg, rgba(109,40,217,0.08), rgba(15,23,42,1));">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-violet-500/50 to-transparent"></div>
+        <div class="p-8">
+          <div class="flex items-center gap-4 mb-6">
+            <div class="w-12 h-12 rounded-2xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center flex-shrink-0">
+              <i class="fas fa-paper-plane text-violet-400 text-lg"></i>
+            </div>
+            <div>
+              <h2 class="text-xl font-black">Inviter un nouveau membre</h2>
+              <p class="text-sm text-slate-400 mt-0.5">Un code unique sera généré et valable 72h</p>
+            </div>
+          </div>
+
+          <form method="POST" action="/workspace/invite" id="invite-form" class="flex flex-col sm:flex-row gap-3 max-w-xl">
+            <div class="relative flex-1">
+              <i class="fas fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+              <input type="email" name="invited_email" id="invited_email" required
+                     placeholder="email@exemple.com"
+                     class="w-full pl-11 pr-4 py-3.5 rounded-xl bg-slate-900/60 border border-slate-700
+                            text-white text-sm placeholder-slate-600
+                            focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/60 transition-all" />
+            </div>
+            <button type="submit" id="invite-btn"
+                    class="flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl font-bold text-sm text-white flex-shrink-0
+                           bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400
+                           shadow-lg shadow-violet-900/40 transition-all hover:scale-[1.02] active:scale-95">
+              <i class="fas fa-user-plus text-xs"></i>
+              <span id="invite-btn-text">Envoyer l'invitation</span>
+            </button>
+          </form>
+
+          <!-- How it works -->
+          <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {% for step in [
+              ('1', 'fa-envelope', 'Entrez l\'email', 'L\'invitation est envoyée à l\'adresse indiquée'),
+              ('2', 'fa-key', 'Code généré', 'Un code COLLAB-XXXXX unique est créé, valable 72h'),
+              ('3', 'fa-user-check', 'Membre rejoint', 'Le membre remplit le formulaire et intègre l\'équipe'),
+            ] %}
+            <div class="flex items-start gap-3 p-4 rounded-xl bg-slate-900/40 border border-slate-800/60">
+              <div class="w-7 h-7 rounded-lg bg-violet-500/20 border border-violet-500/30 flex items-center justify-center text-xs font-black text-violet-400 flex-shrink-0">{{ step[0] }}</div>
+              <div>
+                <p class="text-sm font-semibold text-white"><i class="fas {{ step[1] }} mr-1.5 text-violet-400 text-xs"></i>{{ step[2] }}</p>
+                <p class="text-xs text-slate-500 mt-0.5">{{ step[3] }}</p>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+    </main>
+  </div>
+
+  <script>
+    // Animate member cards
+    document.querySelectorAll('[data-anim]').forEach(el => {
+      el.style.animation = el.style.animation;
+      el.style.opacity = '1';
+    });
+    document.querySelectorAll('.member-card').forEach((card, i) => {
+      card.style.opacity = '0';
+      card.style.transform = 'translateY(20px)';
+      card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+      setTimeout(() => {
+        card.style.opacity = '1';
+        card.style.transform = 'translateY(0)';
+      }, 100 + i * 80);
+    });
+
+    // Invite form submit state
+    document.getElementById('invite-form')?.addEventListener('submit', () => {
+      const btn  = document.getElementById('invite-btn');
+      const text = document.getElementById('invite-btn-text');
+      btn.disabled = true;
+      text.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-1"></i> Envoi…';
+    });
+
+    // Auto-dismiss flash
+    document.querySelectorAll('.flash-msg').forEach(m => {
+      setTimeout(() => {
+        m.style.transition = 'opacity 0.5s';
+        m.style.opacity = '0';
+        setTimeout(() => m.remove(), 500);
+      }, 6000);
+    });
+  </script>
+</body>
+</html>

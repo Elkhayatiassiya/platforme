@@ -1,0 +1,56 @@
+/* ══════════════════════════════════════════
+   CollabWork Pro — Global CSS
+   Complements Tailwind CSS
+══════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+html { scroll-behavior: smooth; }
+::selection { background: rgba(139,92,246,.35); color:#fff; }
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:#0f172a; }
+::-webkit-scrollbar-thumb { background:#334155; border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:#475569; }
+
+/* ── Keyframes ── */
+@keyframes particle-float {
+  0%   { transform:translate(0,0) scale(1); opacity:.3; }
+  50%  { transform:translate(12px,-20px) scale(1.1); opacity:.6; }
+  100% { transform:translate(-8px,12px) scale(.9); opacity:.2; }
+}
+
+@keyframes fadeInUp {
+  from { opacity:0; transform:translateY(20px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+@keyframes shake {
+  0%,100%{ transform:translateX(0); }
+  20%    { transform:translateX(-8px); }
+  40%    { transform:translateX(8px); }
+  60%    { transform:translateX(-5px); }
+  80%    { transform:translateX(5px); }
+}
+
+@keyframes pulse-dot {
+  0%,100%{ opacity:1; }
+  50%    { opacity:.4; }
+}
+
+/* ── Card hover glow ── */
+#card-team:hover {
+  box-shadow: 0 24px 48px -12px rgba(0,0,0,.6),
+              0 0 60px -15px rgba(59,130,246,.2);
+}
+#card-personal:hover {
+  box-shadow: 0 24px 48px -12px rgba(0,0,0,.6),
+              0 0 60px -15px rgba(16,185,129,.2);
+}
+
+/* ── Responsive: mobile cards stack ── */
+@media (max-width:640px) {
+  #card-team, #card-personal {
+    transform:none !important;
+    opacity:1 !important;
+  }
+}

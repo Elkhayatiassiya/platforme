@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Rejoindre l'équipe — CollabWork Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="font-['Inter',sans-serif] bg-[#030712] text-white min-h-screen flex flex-col">
+
+  <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-br from-[#0f172a] via-[#030712] to-[#0a0f1e]"></div>
+    <div class="absolute w-96 h-96 rounded-full blur-[100px] opacity-20 -top-24 -right-24 bg-violet-700"></div>
+    <div class="absolute w-72 h-72 rounded-full blur-[80px] opacity-15 -bottom-20 -left-20 bg-blue-700"></div>
+    <div id="particles" class="absolute inset-0"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="relative z-10 px-6 py-5">
+    <nav class="max-w-7xl mx-auto flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg shadow-violet-900/40">
+          <i class="fas fa-bolt text-white text-xs"></i>
+        </div>
+        <span class="text-lg font-black">Collab<span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-cyan-400">Work</span> <span class="text-xs text-violet-400 align-super">PRO</span></span>
+      </a>
+      <a href="{{ url_for('login') }}" class="text-sm text-slate-400 hover:text-white transition-colors">
+        Déjà un compte ? <span class="font-bold text-violet-400">Se connecter</span>
+      </a>
+    </nav>
+  </header>
+
+  <!-- Flash -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="relative z-20 max-w-lg mx-auto mt-4 px-6 w-full space-y-2">
+        {% for cat, msg in messages %}
+          <div class="flash px-4 py-3 rounded-xl text-sm font-medium border
+            {% if cat=='error' %}bg-red-900/60 border-red-700/60 text-red-200
+            {% else %}bg-emerald-900/60 border-emerald-700/60 text-emerald-200{% endif %}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="relative z-10 flex-1 flex items-center justify-center px-6 py-10">
+    <div class="w-full max-w-lg">
+
+      <!-- ── ERROR STATES ── -->
+      {% if error %}
+      <div id="main-card" class="rounded-3xl border border-red-500/20 overflow-hidden bg-gradient-to-b from-red-950/20 to-[#0f172a]"
+           style="opacity:0;transform:translateY(24px);">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-red-500/50 to-transparent"></div>
+        <div class="p-10 text-center">
+          <div class="w-16 h-16 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center mx-auto mb-5">
+            <i class="fas fa-triangle-exclamation text-red-400 text-2xl"></i>
+          </div>
+          <h1 class="text-2xl font-black mb-3">
+            {% if error=='expired' %}Invitation expirée
+            {% elif error=='accepted' %}Déjà utilisée
+            {% else %}Code invalide{% endif %}
+          </h1>
+          <p class="text-slate-400 text-sm mb-8 max-w-xs mx-auto leading-relaxed">
+            {% if error=='expired' %}Ce lien d'invitation a expiré après 72h. Contactez votre Team Leader pour obtenir un nouveau lien.
+            {% elif error=='accepted' %}Cette invitation a déjà été acceptée et un compte a été créé.
+            {% else %}Le code <code class="font-mono text-red-300 bg-red-900/40 px-1.5 py-0.5 rounded">{{ code }}</code> est invalide. Vérifiez votre email d'invitation.{% endif %}
+          </p>
+          <div class="flex items-center justify-center gap-3">
+            <a href="{{ url_for('login') }}"
+               class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white transition-all">
+              <i class="fas fa-right-to-bracket"></i> Se connecter
+            </a>
+            <a href="{{ url_for('index') }}"
+               class="flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-violet-600 hover:bg-violet-500 text-white transition-all">
+              <i class="fas fa-house"></i> Accueil
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {% else %}
+      <!-- ── ONBOARDING FORM ── -->
+      <div id="main-card" class="rounded-3xl border border-violet-500/20 overflow-hidden"
+           style="background:linear-gradient(145deg,rgba(109,40,217,.08),#0f172a);opacity:0;transform:translateY(24px);">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-violet-500/60 to-transparent"></div>
+        <div class="p-8">
+
+          <!-- Invitation badge -->
+          {% if inv and leader and team %}
+          <div class="flex items-center gap-3 mb-7 p-4 rounded-2xl bg-violet-900/20 border border-violet-700/30">
+            <div class="w-10 h-10 rounded-xl bg-violet-500/20 border border-violet-500/30 flex items-center justify-center flex-shrink-0">
+              <i class="fas fa-envelope-open-text text-violet-400"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs text-violet-400 font-bold uppercase tracking-wider">Invitation de {{ leader['first_name'] }} {{ leader['last_name'] }}</p>
+              <p class="text-sm text-white font-bold truncate">{{ team['name'] }}</p>
+            </div>
+            <span class="font-mono text-xs bg-violet-900/60 text-violet-200 border border-violet-700/50 px-2.5 py-1.5 rounded-lg font-black flex-shrink-0">
+              {{ code }}
+            </span>
+          </div>
+          {% endif %}
+
+          <!-- Title + Stepper -->
+          <div class="text-center mb-6">
+            <h1 class="text-2xl font-black">Créer votre compte</h1>
+            <p class="text-sm text-slate-400 mt-1">Complétez votre profil pour rejoindre l'équipe</p>
+          </div>
+
+          <!-- Stepper -->
+          <div class="flex items-center mb-7">
+            {% for i, lbl in [(1,'Identité'),(2,'Profil'),(3,'Sécurité')] %}
+            <div class="flex items-center {% if not loop.last %}flex-1{% endif %}">
+              <div id="sc{{ i }}" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0 transition-all duration-300
+                             {% if i==1 %}bg-violet-600 text-white{% else %}bg-slate-800 text-slate-500{% endif %}">{{ i }}</div>
+              <span id="sl{{ i }}" class="text-xs font-semibold ml-1.5 hidden sm:block transition-colors duration-300
+                            {% if i==1 %}text-violet-400{% else %}text-slate-600{% endif %}">{{ lbl }}</span>
+              {% if not loop.last %}
+              <div id="sline{{ i }}" class="flex-1 h-px mx-3 bg-slate-800 transition-colors duration-500"></div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- FORM -->
+          <form method="POST" action="{{ url_for('onboarding_submit') }}" id="ob-form" class="space-y-4">
+            <input type="hidden" name="code" value="{{ code }}"/>
+
+            <!-- STEP 1 : Identity -->
+            <div id="s1" class="space-y-4">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">Prénom <span class="text-red-400">*</span></label>
+                  <div class="relative">
+                    <i class="fas fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                    <input type="text" name="first_name" id="fn" required placeholder="Jean"
+                           class="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/60 transition-all"/>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">Nom <span class="text-red-400">*</span></label>
+                  <div class="relative">
+                    <i class="fas fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                    <input type="text" name="last_name" id="ln" required placeholder="Dupont"
+                           class="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/60 transition-all"/>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">Email <span class="text-red-400">*</span></label>
+                <div class="relative">
+                  <i class="fas fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                  <input type="email" name="email" id="em" required
+                         value="{{ inv['invited_email'] if inv else '' }}"
+                         placeholder="jean@exemple.com"
+                         class="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/60 transition-all"/>
+                </div>
+              </div>
+              <button type="button" onclick="goStep(2)"
+                      class="w-full py-3.5 rounded-xl font-black text-sm text-white bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 shadow-lg shadow-violet-900/40 transition-all hover:scale-[1.02] active:scale-95">
+                Continuer <i class="fas fa-arrow-right ml-1"></i>
+              </button>
+            </div>
+
+            <!-- STEP 2 : Professional profile -->
+            <div id="s2" class="space-y-4 hidden">
+              <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">Département <span class="text-red-400">*</span></label>
+                <div class="relative">
+                  <i class="fas fa-building absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs z-10 pointer-events-none"></i>
+                  <select name="department" required
+                          class="w-full pl-9 pr-8 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/60 transition-all appearance-none">
+                    <option value="" disabled selected>Sélectionner…</option>
+                    {% for d in departments %}
+                    <option value="{{ d }}">{{ d }}</option>
+                    {% endfor %}
+                  </select>
+                  <i class="fas fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs pointer-events-none"></i>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">Mission / Poste</label>
+                <div class="relative">
+                  <i class="fas fa-bullseye absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                  <input type="text" name="mission" placeholder="ex: Calcul thermique, Simulation CFD…"
+                         class="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/60 transition-all"/>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">Téléphone</label>
+                <div class="relative">
+                  <i class="fas fa-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                  <input type="tel" name="phone" placeholder="+33 6 00 00 00 00"
+                         class="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/60 transition-all"/>
+                </div>
+              </div>
+              <div class="flex gap-3">
+                <button type="button" onclick="goStep(1)"
+                        class="flex-1 py-3.5 rounded-xl font-bold text-sm text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-all">
+                  <i class="fas fa-arrow-left mr-1"></i> Retour
+                </button>
+                <button type="button" onclick="goStep(3)"
+                        class="flex-1 py-3.5 rounded-xl font-black text-sm text-white bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 shadow-lg shadow-violet-900/40 transition-all hover:scale-[1.02] active:scale-95">
+                  Continuer <i class="fas fa-arrow-right ml-1"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- STEP 3 : Password -->
+            <div id="s3" class="space-y-4 hidden">
+              <!-- Summary -->
+              <div id="summary" class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-xs space-y-1.5">
+                <p class="font-bold text-slate-400 mb-2"><i class="fas fa-clipboard-check text-violet-400 mr-1.5"></i>Récapitulatif</p>
+                <p class="text-slate-500">Nom : <span id="sum-name" class="text-slate-300 font-semibold"></span></p>
+                <p class="text-slate-500">Email : <span id="sum-email" class="text-slate-300 font-semibold"></span></p>
+                <p class="text-slate-500">Code : <span class="text-violet-300 font-mono font-bold">{{ code }}</span></p>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">Mot de passe <span class="text-red-400">*</span></label>
+                <div class="relative">
+                  <i class="fas fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                  <input type="password" name="password" id="ob-pwd" required placeholder="••••••••" minlength="6"
+                         class="w-full pl-9 pr-11 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500/60 transition-all"/>
+                  <button type="button" onclick="togglePwd()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs transition-colors">
+                    <i class="fas fa-eye" id="ob-eye"></i>
+                  </button>
+                </div>
+                <div class="mt-2 h-1 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="str-bar" class="h-full rounded-full transition-all duration-300 w-0"></div>
+                </div>
+              </div>
+              <div class="flex gap-3">
+                <button type="button" onclick="goStep(2)"
+                        class="flex-1 py-3.5 rounded-xl font-bold text-sm text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-all">
+                  <i class="fas fa-arrow-left mr-1"></i> Retour
+                </button>
+                <button type="submit" id="sub-btn"
+                        class="flex-1 py-3.5 rounded-xl font-black text-sm text-white bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 shadow-lg shadow-emerald-900/40 transition-all hover:scale-[1.02] active:scale-95">
+                  <span id="sub-txt"><i class="fas fa-check mr-1.5"></i>Rejoindre l'équipe</span>
+                </button>
+              </div>
+            </div>
+
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </main>
+
+  <script>
+    // Entrance
+    setTimeout(()=>{
+      const c=document.getElementById('main-card');
+      if(c){ c.style.transition='opacity .6s ease-out,transform .6s ease-out'; c.style.opacity='1'; c.style.transform='translateY(0)'; }
+    },100);
+
+    let cur=1;
+    function goStep(step) {
+      if(step > cur) {
+        if(cur===1){
+          const fn=document.getElementById('fn').value.trim();
+          const ln=document.getElementById('ln').value.trim();
+          const em=document.getElementById('em').value.trim();
+          if(!fn||!ln||!em){ shake('s1'); return; }
+        }
+        if(cur===2){
+          const dept=document.querySelector('[name="department"]').value;
+          if(!dept){ shake('s2'); return; }
+        }
+      }
+      // Hide all
+      [1,2,3].forEach(i=>{
+        const el=document.getElementById('s'+i);
+        if(el){ el.classList.add('hidden'); }
+      });
+      // Show target
+      const t=document.getElementById('s'+step);
+      if(t){ t.classList.remove('hidden'); t.style.animation='fadeInUp .35s ease-out both'; }
+      // Update stepper
+      [1,2,3].forEach(i=>{
+        const sc=document.getElementById('sc'+i);
+        const sl=document.getElementById('sl'+i);
+        const line=document.getElementById('sline'+i);
+        if(sc){
+          sc.className=sc.className.replace(/bg-\S+\s*/g,'').replace(/text-\S+\s*/g,'');
+          if(i<step){ sc.classList.add('bg-emerald-600','text-white'); sc.innerHTML='<i class="fas fa-check text-xs"></i>'; }
+          else if(i===step){ sc.classList.add('bg-violet-600','text-white'); sc.textContent=i; }
+          else{ sc.classList.add('bg-slate-800','text-slate-500'); sc.textContent=i; }
+        }
+        if(sl){
+          sl.className=sl.className.replace(/text-\S+/g,'');
+          sl.classList.add(i===step?'text-violet-400':i<step?'text-emerald-400':'text-slate-600');
+        }
+        if(line){
+          line.className='flex-1 h-px mx-3 transition-colors duration-500 '+(i<step?'bg-emerald-600':'bg-slate-800');
+        }
+      });
+      cur=step;
+      // Fill summary on step 3
+      if(step===3){
+        document.getElementById('sum-name').textContent=document.getElementById('fn').value.trim()+' '+document.getElementById('ln').value.trim();
+        document.getElementById('sum-email').textContent=document.getElementById('em').value.trim();
+      }
+    }
+
+    function shake(id){
+      const el=document.getElementById(id);
+      if(!el)return;
+      el.style.animation='none'; el.offsetHeight;
+      el.style.animation='shake .4s ease-out';
+    }
+
+    function togglePwd(){
+      const i=document.getElementById('ob-pwd'), ic=document.getElementById('ob-eye');
+      i.type=i.type==='password'?'text':'password';
+      ic.className=i.type==='password'?'fas fa-eye':'fas fa-eye-slash';
+    }
+
+    document.getElementById('ob-pwd')?.addEventListener('input',function(){
+      const v=this.value; let s=0;
+      if(v.length>=6)s++; if(/[A-Z]/.test(v))s++; if(/[0-9]/.test(v))s++; if(/[^A-Za-z0-9]/.test(v))s++;
+      const bar=document.getElementById('str-bar');
+      const cls=['','bg-red-500','bg-orange-500','bg-yellow-500','bg-emerald-500'];
+      const wid=['0%','25%','50%','75%','100%'];
+      bar.style.width=wid[s]; bar.className='h-full rounded-full transition-all duration-300 '+(cls[s]||'');
+    });
+
+    document.getElementById('ob-form')?.addEventListener('submit',()=>{
+      const btn=document.getElementById('sub-btn');
+      btn.disabled=true;
+      document.getElementById('sub-txt').innerHTML='<i class="fas fa-circle-notch fa-spin mr-2"></i>Création…';
+    });
+
+    // Particles
+    (function(){
+      const c=document.getElementById('particles');
+      if(!c)return;
+      for(let i=0;i<20;i++){
+        const p=document.createElement('div');
+        p.style.cssText=`position:absolute;width:${2+Math.random()*3}px;height:${2+Math.random()*3}px;
+          left:${Math.random()*100}%;top:${Math.random()*100}%;border-radius:50%;
+          background:rgba(139,92,246,${.1+Math.random()*.2});
+          animation:particle-float ${8+Math.random()*10}s ease-in-out ${Math.random()*6}s infinite alternate;`;
+        c.appendChild(p);
+      }
+    })();
+
+    document.querySelectorAll('.flash').forEach(m=>{
+      setTimeout(()=>{ m.style.transition='opacity .5s'; m.style.opacity='0'; setTimeout(()=>m.remove(),500); },5000);
+    });
+  </script>
+
+  <style>
+    @keyframes shake {
+      0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)}
+      40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)}
+    }
+  </style>
+</body>
+</html>

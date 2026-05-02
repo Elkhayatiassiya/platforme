@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Inscription — CollabWork Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="font-['Inter',sans-serif] bg-[#030712] text-white min-h-screen flex flex-col">
+
+  <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-br from-[#0f172a] via-[#030712] to-[#0a0f1e]"></div>
+    <div class="absolute w-96 h-96 rounded-full blur-[100px] opacity-20 -top-24 -left-24
+      {% if acc_type=='team' %}bg-blue-700{% else %}bg-emerald-700{% endif %}"></div>
+    <div class="absolute w-72 h-72 rounded-full blur-[80px] opacity-15 -bottom-20 -right-20
+      {% if acc_type=='team' %}bg-violet-700{% else %}bg-teal-700{% endif %}"></div>
+    <div id="particles" class="absolute inset-0"></div>
+  </div>
+
+  <header class="relative z-10 px-6 py-5">
+    <nav class="max-w-7xl mx-auto flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+          <i class="fas fa-bolt text-white text-xs"></i>
+        </div>
+        <span class="text-lg font-black">Collab<span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-cyan-400">Work</span> <span class="text-xs text-violet-400 align-super">PRO</span></span>
+      </a>
+      <a href="{{ url_for('login') }}" class="text-sm text-slate-400 hover:text-white transition-colors">
+        Déjà un compte ? <span class="font-bold {% if acc_type=='team' %}text-blue-400{% else %}text-emerald-400{% endif %}">Se connecter</span>
+      </a>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="relative z-20 max-w-md mx-auto mt-4 px-6 w-full space-y-2">
+        {% for cat, msg in messages %}
+          <div class="flash px-4 py-3 rounded-xl text-sm font-medium border
+            {% if cat=='error' %}bg-red-900/60 border-red-700/60 text-red-200
+            {% else %}bg-emerald-900/60 border-emerald-700/60 text-emerald-200{% endif %}">
+            {{ msg }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="relative z-10 flex-1 flex items-center justify-center px-6 py-12">
+    <div class="w-full max-w-md">
+
+      <div id="card" class="rounded-3xl border overflow-hidden"
+           style="opacity:0;transform:translateY(28px);
+                  background:linear-gradient(145deg,{% if acc_type=='team' %}rgba(30,58,138,.12){% else %}rgba(6,78,59,.12){% endif %},#0f172a);
+                  border-color:{% if acc_type=='team' %}rgba(59,130,246,.2){% else %}rgba(16,185,129,.2){% endif %};">
+
+        <div class="h-px w-full bg-gradient-to-r from-transparent {% if acc_type=='team' %}via-blue-500/60{% else %}via-emerald-500/60{% endif %} to-transparent"></div>
+
+        <div class="p-8">
+          <!-- Header -->
+          <div class="text-center mb-7">
+            <div class="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center mb-4
+              {% if acc_type=='team' %}bg-blue-500/15 border border-blue-500/30{% else %}bg-emerald-500/15 border border-emerald-500/30{% endif %}">
+              <i class="text-2xl {% if acc_type=='team' %}fas fa-users-gear text-blue-300{% else %}fas fa-user-astronaut text-emerald-300{% endif %}"></i>
+            </div>
+            <h1 class="text-2xl font-black">
+              {% if acc_type=='team' %}Créer mon équipe{% else %}Créer un compte{% endif %}
+            </h1>
+            <p class="text-sm text-slate-400 mt-1">
+              {% if acc_type=='team' %}Vous serez Team Leader · Invitez ensuite vos membres{% else %}Usage personnel gratuit{% endif %}
+            </p>
+          </div>
+
+          <!-- Info banner for team -->
+          {% if acc_type=='team' %}
+          <div class="flex items-start gap-3 p-3.5 rounded-xl bg-blue-900/20 border border-blue-700/30 mb-6 text-xs text-blue-300">
+            <i class="fas fa-info-circle mt-0.5 flex-shrink-0"></i>
+            <p>Après inscription, vous devenez <strong>Team Leader</strong>. Vous pourrez inviter vos collègues directement depuis votre espace de travail.</p>
+          </div>
+          {% endif %}
+
+          <!-- Form -->
+          <form method="POST" action="{{ url_for('register') }}?type={{ acc_type }}" id="reg-form" class="space-y-4">
+            <input type="hidden" name="acc_type" value="{{ acc_type }}"/>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5 ml-1">Prénom <span class="text-red-400">*</span></label>
+                <div class="relative">
+                  <i class="fas fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                  <input type="text" name="first_name" required placeholder="Jean"
+                         class="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600
+                                focus:outline-none focus:ring-2 transition-all
+                                {% if acc_type=='team' %}focus:ring-blue-500/40 focus:border-blue-500/60{% else %}focus:ring-emerald-500/40 focus:border-emerald-500/60{% endif %}"/>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5 ml-1">Nom <span class="text-red-400">*</span></label>
+                <div class="relative">
+                  <i class="fas fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                  <input type="text" name="last_name" required placeholder="Dupont"
+                         class="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600
+                                focus:outline-none focus:ring-2 transition-all
+                                {% if acc_type=='team' %}focus:ring-blue-500/40 focus:border-blue-500/60{% else %}focus:ring-emerald-500/40 focus:border-emerald-500/60{% endif %}"/>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5 ml-1">Email <span class="text-red-400">*</span></label>
+              <div class="relative">
+                <i class="fas fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                <input type="email" name="email" required placeholder="jean@exemple.com"
+                       class="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600
+                              focus:outline-none focus:ring-2 transition-all
+                              {% if acc_type=='team' %}focus:ring-blue-500/40 focus:border-blue-500/60{% else %}focus:ring-emerald-500/40 focus:border-emerald-500/60{% endif %}"/>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5 ml-1">Mot de passe <span class="text-red-400">*</span></label>
+              <div class="relative">
+                <i class="fas fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                <input type="password" name="password" id="pwd" required placeholder="••••••••" minlength="6"
+                       class="w-full pl-9 pr-11 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600
+                              focus:outline-none focus:ring-2 transition-all
+                              {% if acc_type=='team' %}focus:ring-blue-500/40 focus:border-blue-500/60{% else %}focus:ring-emerald-500/40 focus:border-emerald-500/60{% endif %}"/>
+                <button type="button" onclick="togglePwd('pwd','eye1')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs">
+                  <i class="fas fa-eye" id="eye1"></i>
+                </button>
+              </div>
+              <div class="mt-2 h-1 rounded-full bg-slate-800 overflow-hidden">
+                <div id="str-bar" class="h-full rounded-full transition-all duration-300 w-0"></div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5 ml-1">Confirmer le mot de passe <span class="text-red-400">*</span></label>
+              <div class="relative">
+                <i class="fas fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                <input type="password" name="confirm" id="confirm" required placeholder="••••••••"
+                       class="w-full pl-9 pr-11 py-3 rounded-xl bg-slate-900/60 border border-slate-700 text-white text-sm placeholder-slate-600
+                              focus:outline-none focus:ring-2 transition-all
+                              {% if acc_type=='team' %}focus:ring-blue-500/40 focus:border-blue-500/60{% else %}focus:ring-emerald-500/40 focus:border-emerald-500/60{% endif %}"/>
+                <button type="button" onclick="togglePwd('confirm','eye2')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs">
+                  <i class="fas fa-eye" id="eye2"></i>
+                </button>
+              </div>
+              <p id="match-msg" class="text-xs mt-1 ml-1 h-4"></p>
+            </div>
+
+            <button type="submit" id="sub-btn"
+                    class="w-full py-3.5 rounded-xl font-black text-sm text-white mt-1
+                           transition-all duration-300 hover:scale-[1.02] active:scale-95 shadow-lg
+                           {% if acc_type=='team' %}bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 shadow-violet-900/40
+                           {% else %}bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 shadow-emerald-900/40{% endif %}">
+              <span id="sub-txt">
+                {% if acc_type=='team' %}<i class="fas fa-users-gear mr-2"></i>Créer mon équipe{% else %}<i class="fas fa-rocket mr-2"></i>Commencer gratuitement{% endif %}
+              </span>
+            </button>
+          </form>
+
+          <p class="text-center text-xs text-slate-600 mt-5">
+            Déjà inscrit ?
+            <a href="{{ url_for('login') }}" class="font-semibold {% if acc_type=='team' %}text-blue-400 hover:text-blue-300{% else %}text-emerald-400 hover:text-emerald-300{% endif %} transition-colors">Se connecter</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Entrance
+    setTimeout(()=>{
+      const c=document.getElementById('card');
+      c.style.transition='opacity .6s ease-out,transform .6s ease-out';
+      c.style.opacity='1'; c.style.transform='translateY(0)';
+    },100);
+
+    // Toggle password
+    function togglePwd(inputId, iconId) {
+      const i=document.getElementById(inputId), ic=document.getElementById(iconId);
+      i.type=i.type==='password'?'text':'password';
+      ic.className=i.type==='password'?'fas fa-eye':'fas fa-eye-slash';
+    }
+
+    // Strength
+    document.getElementById('pwd').addEventListener('input',function(){
+      const v=this.value; let s=0;
+      if(v.length>=6)s++; if(/[A-Z]/.test(v))s++; if(/[0-9]/.test(v))s++; if(/[^A-Za-z0-9]/.test(v))s++;
+      const bar=document.getElementById('str-bar');
+      const [w,cl]=[['0%',''],['25%','bg-red-500'],['50%','bg-orange-500'],['75%','bg-yellow-500'],['100%','bg-emerald-500']][s];
+      bar.style.width=w; bar.className='h-full rounded-full transition-all duration-300 '+cl;
+    });
+
+    // Confirm match
+    document.getElementById('confirm').addEventListener('input',function(){
+      const pwd=document.getElementById('pwd').value;
+      const msg=document.getElementById('match-msg');
+      if(!this.value){ msg.textContent=''; return; }
+      if(this.value===pwd){ msg.textContent='✓ Les mots de passe correspondent'; msg.className='text-xs mt-1 ml-1 h-4 text-emerald-400'; }
+      else { msg.textContent='✗ Ne correspond pas'; msg.className='text-xs mt-1 ml-1 h-4 text-red-400'; }
+    });
+
+    // Submit state
+    document.getElementById('reg-form').addEventListener('submit',()=>{
+      const btn=document.getElementById('sub-btn');
+      btn.disabled=true;
+      document.getElementById('sub-txt').innerHTML='<i class="fas fa-circle-notch fa-spin mr-2"></i>Création…';
+    });
+
+    // Particles
+    (function(){
+      const c=document.getElementById('particles');
+      for(let i=0;i<20;i++){
+        const p=document.createElement('div');
+        p.style.cssText=`position:absolute;width:${2+Math.random()*3}px;height:${2+Math.random()*3}px;
+          left:${Math.random()*100}%;top:${Math.random()*100}%;border-radius:50%;
+          background:rgba(139,92,246,${.1+Math.random()*.2});
+          animation:particle-float ${8+Math.random()*10}s ease-in-out ${Math.random()*6}s infinite alternate;`;
+        c.appendChild(p);
+      }
+    })();
+
+    document.querySelectorAll('.flash').forEach(m=>{
+      setTimeout(()=>{ m.style.transition='opacity .5s'; m.style.opacity='0'; setTimeout(()=>m.remove(),500); },4000);
+    });
+  </script>
+</body>
+</html>

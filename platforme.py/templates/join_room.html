@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Rejoindre une Room — CollabWork Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="font-['Inter',sans-serif] bg-[#030712] text-white min-h-screen flex flex-col">
+
+  <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-br from-[#0f172a] via-[#030712] to-[#064e3b]"></div>
+    <div class="absolute w-96 h-96 rounded-full blur-[100px] opacity-20 -top-24 -right-24 bg-emerald-700"></div>
+    <div class="absolute w-72 h-72 rounded-full blur-[80px] opacity-15 -bottom-20 -left-20 bg-violet-700"></div>
+  </div>
+
+  <header class="relative z-10 px-6 py-5">
+    <nav class="max-w-7xl mx-auto flex items-center justify-between">
+      <a href="/" class="flex items-center gap-3 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center group-hover:scale-110 transition-transform shadow-lg shadow-violet-900/40">
+          <i class="fas fa-bolt text-white text-xs"></i>
+        </div>
+        <span class="text-lg font-black">Collab<span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-cyan-400">Work</span> <span class="text-xs text-violet-400 align-super">PRO</span></span>
+      </a>
+      <a href="{{ url_for('workspace') }}" class="text-sm text-slate-400 hover:text-white transition-colors">
+        <i class="fas fa-arrow-left mr-1"></i> Mon espace
+      </a>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="relative z-20 max-w-md mx-auto mt-4 px-6 w-full space-y-2">
+        {% for cat, msg in messages %}
+          <div class="flash px-4 py-3 rounded-xl text-sm font-medium border
+            {% if cat=='error' %}bg-red-900/60 border-red-700/60 text-red-200
+            {% elif cat=='success' %}bg-emerald-900/60 border-emerald-700/60 text-emerald-200
+            {% else %}bg-blue-900/60 border-blue-700/60 text-blue-200{% endif %}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="relative z-10 flex-1 flex items-center justify-center px-6 py-12">
+    <div class="w-full max-w-md">
+      <div id="card" class="rounded-3xl border border-emerald-500/20 overflow-hidden"
+           style="background:linear-gradient(145deg,rgba(6,78,59,.12),#0f172a);opacity:0;transform:translateY(28px);">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-emerald-500/60 to-transparent"></div>
+        <div class="p-8">
+
+          <div class="text-center mb-8">
+            <div class="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center mb-4 bg-emerald-500/15 border border-emerald-500/30">
+              <i class="fas fa-door-open text-emerald-400 text-2xl"></i>
+            </div>
+            <h1 class="text-2xl font-black">Rejoindre une Room</h1>
+            <p class="text-sm text-slate-400 mt-1">Entrez le code fourni par votre Team Leader</p>
+          </div>
+
+          <form method="POST" action="{{ url_for('join_room') }}" id="room-form" class="space-y-5">
+            <div>
+              <label class="block text-xs font-bold text-slate-400 mb-2 ml-1">Code Room <span class="text-red-400">*</span></label>
+              <div class="relative">
+                <i class="fas fa-hashtag absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+                <input type="text" name="room_code" id="room-input" required
+                       value="{{ room_code }}"
+                       placeholder="ROOM-XXXXXX"
+                       maxlength="11"
+                       class="w-full pl-10 pr-4 py-4 rounded-xl bg-slate-900/60 border border-slate-700
+                              text-white text-lg font-mono font-bold placeholder-slate-700 tracking-widest
+                              focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500/60 transition-all text-center uppercase"/>
+              </div>
+              <p class="text-xs text-slate-600 mt-1.5 ml-1 text-center">Format : ROOM-XXXXXX</p>
+            </div>
+
+            <!-- Info box -->
+            <div class="rounded-xl bg-slate-900/50 border border-slate-800/60 p-4 text-xs text-slate-500 space-y-1.5">
+              <p class="font-bold text-slate-400 mb-1"><i class="fas fa-info-circle mr-1.5 text-emerald-400"></i>Comment obtenir le code ?</p>
+              <p>• Le code Room se trouve dans votre <strong class="text-slate-400">email d'invitation</strong></p>
+              <p>• Demandez-le directement à votre <strong class="text-slate-400">Team Leader</strong></p>
+              <p>• Il est visible dans son tableau de bord Work Space</p>
+            </div>
+
+            <button type="submit" id="sub-btn"
+                    class="w-full py-3.5 rounded-xl font-black text-sm text-white
+                           bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400
+                           shadow-lg shadow-emerald-900/40 transition-all hover:scale-[1.02] active:scale-95">
+              <span id="sub-txt"><i class="fas fa-door-open mr-2"></i>Entrer dans la Room</span>
+            </button>
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    setTimeout(()=>{
+      const c=document.getElementById('card');
+      c.style.transition='opacity .6s ease-out,transform .6s ease-out';
+      c.style.opacity='1'; c.style.transform='translateY(0)';
+    },100);
+
+    // Auto-uppercase
+    document.getElementById('room-input').addEventListener('input',function(){
+      const pos=this.selectionStart;
+      this.value=this.value.toUpperCase();
+      this.setSelectionRange(pos,pos);
+    });
+
+    document.getElementById('room-form').addEventListener('submit',()=>{
+      const btn=document.getElementById('sub-btn');
+      btn.disabled=true;
+      document.getElementById('sub-txt').innerHTML='<i class="fas fa-circle-notch fa-spin mr-2"></i>Connexion…';
+    });
+
+    document.querySelectorAll('.flash').forEach(m=>{
+      setTimeout(()=>{ m.style.transition='opacity .5s'; m.style.opacity='0'; setTimeout(()=>m.remove(),500); },5000);
+    });
+  </script>
+</body>
+</html>
